@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff Cash Checker</title>
+<style>
+:root{--bg:#f4f5f7;--ink:#1c2630;--mute:#6b7785;--line:#e3e7ec;--green:#1e8e4e;--red:#d33a2c;--orange:#e8830c;--navy:#1f3a4d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,'Segoe UI',sans-serif}
+header{background:var(--navy);color:#fff;padding:14px 18px}header b{font-size:18px}header small{display:block;opacity:.8}
+main{max-width:520px;margin:0 auto;padding:14px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:12px 0 4px}label small{font-weight:400;color:var(--mute)}
+input{width:100%;padding:13px;border:1px solid #cfd6de;border-radius:10px;font:inherit;font-size:18px;background:#fff}
+input:focus,button:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+.btn{width:100%;background:#fff;color:var(--ink);border:1px solid #cfd6de;border-radius:10px;padding:12px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+table{width:100%;border-collapse:collapse}td{padding:8px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+tr.tot td{border-top:2px solid var(--ink);border-bottom:0}.res{border-radius:12px;padding:18px;text-align:center;margin-top:14px;color:#fff}
+.res.ok{background:var(--green)}.res.sh{background:var(--red)}.res.ex{background:var(--orange)}.res.wait{background:#e6eaee;color:var(--mute)}
+.res strong{display:block;font-size:34px;line-height:1.2}.note{color:var(--mute);font-size:13px}
+</style></head><body>
+<header><b>Staff Cash Checker</b></header>
+<main>
+<div class="card"><p class="note" id="dt" style="margin:0"></p>
+ <label for="have">1. Total cash you have now <small>(count your cash)</small></label><input id="have" type="number" inputmode="decimal" min="0" step="0.01">
+ <label for="sale">2. Sale amount shown by the system</label><input id="sale" type="number" inputmode="decimal" min="0" step="0.01">
+ <label for="pend">3. Pending / credit amount</label><input id="pend" type="number" inputmode="decimal" min="0" step="0.01">
+ <label for="rec">4. Payment received <small>(old pending money collected today)</small></label><input id="rec" type="number" inputmode="decimal" min="0" step="0.01">
+ <label for="exp">5. Expenses paid from cash</label><input id="exp" type="number" inputmode="decimal" min="0" step="0.01">
+ <label for="onl">Online payments in the sale <small>(optional, leave empty if none)</small></label><input id="onl" type="number" inputmode="decimal" min="0" step="0.01">
+ <button class="btn" id="clr">Clear all</button></div>
+<div class="card"><table id="calc"></table><div class="res wait" id="res">Enter your amounts to check</div></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),fmt=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2}),v=id=>parseFloat($('#'+id).value)||0,ids=['have','sale','pend','rec','exp','onl'];
+$('#dt').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+function calc(){const touched=ids.some(i=>$('#'+i).value!==''),cashSale=v('sale')-v('pend')-v('onl'),expected=cashSale+v('rec')-v('exp'),diff=Math.round((v('have')-expected)*100)/100;
+ $('#calc').innerHTML=`<tr><td>Sale amount (system)</td><td>${fmt(v('sale'))}</td></tr><tr><td>− Pending / credit</td><td>${fmt(v('pend'))}</td></tr>${v('onl')?`<tr><td>− Online payments</td><td>${fmt(v('onl'))}</td></tr>`:''}
+ <tr><td>= Cash sales</td><td>${fmt(cashSale)}</td></tr><tr><td>+ Payment received</td><td>${fmt(v('rec'))}</td></tr><tr><td>− Expenses</td><td>${fmt(v('exp'))}</td></tr>
+ <tr class="tot"><td>Cash you should have</td><td>${fmt(expected)}</td></tr><tr><td>Cash you have</td><td>${fmt(v('have'))}</td></tr>`;
+ const r=$('#res');
+ if(!touched){r.className='res wait';r.textContent='Enter your amounts to check';return}
+ if(cashSale<0){r.className='res sh';r.innerHTML='Check your entries<strong>Pending + online is more than the sale</strong>';return}
+ if(diff===0){r.className='res ok';r.innerHTML='✔ Matched<strong>Cash is correct</strong>'}
+ else if(diff<0){r.className='res sh';r.innerHTML='Cash is SHORT<strong>'+fmt(-diff)+'</strong>Recount cash and check each amount again'}
+ else{r.className='res ex';r.innerHTML='Cash is EXTRA<strong>'+fmt(diff)+'</strong>Check if a payment or sale was left out'}}
+ids.forEach(i=>$('#'+i).addEventListener('input',calc));
+$('#clr').onclick=()=>{ids.forEach(i=>$('#'+i).value='');calc()};calc();
+</script></body></html>
